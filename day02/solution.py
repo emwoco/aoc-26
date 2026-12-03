@@ -32,6 +32,7 @@ if __name__ == "__main__":
 
     print(f"Distance traveled with base program: {distance_traveled}")
 
+    # Part 2
     counter = Counter(data)
     max_distance = counter["r"] * 6
     del counter["r"]
