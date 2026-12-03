@@ -2,3 +2,4 @@
 __pycache__/
 # AoC asks that puzzle inputs not be shared publicly
 input.txt
+day0*/example.txt
