@@ -22,17 +22,33 @@ def slope(p1, p2):
     return num / denom
 
 def recip_points(p1, p2):
+    """Treat p1 -> p2 as one side of a square and return the other two
+    corners for both possible squares (one on each side of that line)."""
+    # Side length of the square.
     p_dist = distance(p1, p2)
     if p_dist == 0:
+        # Same row: an axis-aligned side, already counted in part 1.
         return []
     p_slope = slope(p1, p2)
     if p_slope == 0:
+        # Same column: also axis-aligned, already counted in part 1.
         return []
-    dx = (p_dist / math.sqrt(1 + p_slope ** 2))
-    dy = p_slope * dx
-    print(dx, dy)
-    if int(dx) != dx or int(dy) != dy:
+    # The square's other two sides are perpendicular to p1 -> p2.
+    # Perpendicular slopes multiply to -1, so the slope we step along is -1/m.
+    perp_slope = -1 / p_slope
+    # Step a distance of p_dist along that perpendicular slope:
+    # dx^2 + dy^2 = p_dist^2 with dy = perp_slope * dx
+    # => dx = p_dist / sqrt(1 + perp_slope^2)
+    dx = p_dist / math.sqrt(1 + perp_slope ** 2)
+    dy = perp_slope * dx
+    # sqrt/division leave float noise (e.g. 1.9999999999), so round first.
+    dx, dy = round(dx, 6), round(dy, 6)
+    # The other corners must land on whole grid cells.
+    if dx != int(dx) or dy != int(dy):
         return []
+    dx, dy = int(dx), int(dy)
+    # Shift both endpoints the same way: once in the + direction and once in
+    # the - direction, for the squares on either side of the p1 -> p2 line.
     cand_1 = [(p1[0] + dx, p1[1] + dy), (p2[0] + dx, p2[1] + dy)]
     cand_2 = [(p1[0] - dx, p1[1] - dy), (p2[0] - dx, p2[1] - dy)]
     return [cand_1, cand_2]
