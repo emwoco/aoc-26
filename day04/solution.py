@@ -15,6 +15,7 @@ def validate_strings(base_string, cand_string):
             return False
     return True
 
+#Never ended up using this, attempt to increase speed
 def make_regex(seq: str) -> re.Pattern:
     if not seq:
         raise ValueError("seq must be non-empty")
@@ -58,7 +59,7 @@ if __name__ == "__main__":
     giant_length = 0
     for length in range(1, len(giant_barcode)+1):
         cand_string = giant_barcode[:length]
-        # little hacky
+        # little hacky - this only works because I know the string is long
         if cand_string == len(cand_string) * "?":
             continue
         if validate_strings(giant_barcode, cand_string):
