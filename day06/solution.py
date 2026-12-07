@@ -44,11 +44,9 @@ def next_coord_middle_2(coord, intersect, light_to_coords, full_grid):
 
 def next_coord_middle_4(coord, intersect, light_to_coords, full_grid):
     first_coord = light_to_coords[intersect.pop()]
-    print(first_coord)
     next_coord = [-1, -1]
     while next_coord[0] != first_coord[0] and next_coord[1] != first_coord[1]:
         next_coord = light_to_coords[intersect.pop()]
-        print(next_coord)
     if first_coord[0] == next_coord[0]:
         return (first_coord[0], max(next_coord[1], first_coord[1]) - 1)
     elif first_coord[1] == next_coord[1]:
@@ -79,8 +77,6 @@ if __name__ == "__main__":
             if light not in connections:
                 connections[light] = []
             connections[light].append(start)
-    from pprint import pprint
-    pprint(connections)
     side_length = int(math.sqrt(len(connections.keys())))
     full_grid = pd.DataFrame(0, index=range(1,side_length+1), columns=range(1,side_length+1))
     corners = {key: value for key, value in connections.items() if len(value) == 2}
@@ -97,24 +93,18 @@ if __name__ == "__main__":
     to_place = [(connections[first_corner][0], (1,2)), (connections[first_corner][1], (2,1))]
     visited_lights = {first_corner, connections[first_corner][0], connections[first_corner][1]}
     while len(to_place) > 0:
-        #print(full_grid)
         next_val, next_coord = to_place.pop(0)
-        print("Next visit: ",next_val, next_coord)
 
         for light in connections[next_val]:
-            print(f"Checking light: {light}")
             if light in visited_lights:
                 continue
             
-            #print(connections[light])
             light_coord = None
             # corner
             if next_coord[0] in [1,side_length] and next_coord[1] in [1,side_length]:
-                #print("corner")
                 light_coord = next_coord_corner(next_coord, side_length)
             # we're on the edge
             elif next_coord[0] in [1,side_length] or next_coord[1] in [1,side_length]:
-                #print("edge")
                 if len(connections[light]) in [2,3]:
                     light_coord = next_coord_side(next_coord, side_length, full_grid)
                 else:
@@ -122,13 +112,11 @@ if __name__ == "__main__":
             # we're in the middle
             else:
                 intersect = set(connections[light]) & visited_lights
-                print(len(intersect))
+                # fuck if i know why i don't have to deal with the case of 3 but if i do a queue i don't have to i guess
                 if len(intersect) == 2:
                     light_coord = next_coord_middle_2(next_coord, intersect, light_to_coords, full_grid)
                 elif len(intersect) == 4:
                     light_coord = next_coord_middle_4(next_coord, intersect, light_to_coords, full_grid)
-                else:
-                    print(intersect)
             if light_coord:
                 full_grid.loc[light_coord[0], light_coord[1]] = light
                 to_place.append((light, light_coord))
