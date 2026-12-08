@@ -3,6 +3,7 @@ import sys, re
 from itertools import product
 import matplotlib.pyplot as plt
 import numpy as np
+from sympy import symbols, linsolve
 
 HERE = Path(__file__).parent
 
@@ -49,14 +50,13 @@ def calculate_coordinate(location, loc_map, connections):
         connections.append((first_coord, midpoint))
         connections.append((midpoint, second_coord))
         return midpoint
+# Part 2 fns
 
 def find_unresolved(loc, i_type, data,  resolved):
     if i_type == "f":
         coords = {loc, data[1]}
     else:
         coords = {loc, data[0], data[1]}
-    #print(coords)
-    #print(set(resolved.keys()))
     return coords - set(resolved.keys())
 
 def reverse_val(val):
@@ -89,11 +89,6 @@ def find_all_points(resolved, instructions, connections):
                         made_progress = True
                     connections.append((resolved[i_loc], resolved[i_data[1]]))
                 else:
-                    #print(resolved)
-                    #print(resolved.keys())
-                    #print(resolved.get(i_loc), resolved.get(unresolved_locs.pop()))
-                    print(i_type, i_loc, i_data, unresolved_locs)
-
                     if i_loc not in resolved:
                         first_coord = resolved[i_data[0]]
                         second_coord = resolved[i_data[1]]
@@ -118,7 +113,23 @@ def find_all_points(resolved, instructions, connections):
                         connections.append((resolved[i_loc], resolved[z]))
                         made_progress = True
 
+def term(name, axis, resolved):
+    if name in resolved:
+        return resolved[name][axis]
+    return symbols(f"{name}_{'xy'[axis]}")
 
+def convert_to_equation(inst, resolved):
+    i_type, i_loc, i_data = inst
+    if i_type == "f":
+        offset, base = i_data
+        x_eq = term(i_loc, 0, resolved) - term(base, 0, resolved) - int(offset[0])
+        y_eq = term(i_loc, 1, resolved) - term(base, 1, resolved) - int(offset[1])
+    else:
+        first, second = i_data
+        # midpoint written as 2*loc = first + second to keep everything integer
+        x_eq = 2*term(i_loc, 0, resolved) - term(first, 0, resolved) - term(second, 0, resolved)
+        y_eq = 2*term(i_loc, 1, resolved) - term(first, 1, resolved) - term(second, 1, resolved)
+    return [x_eq], [y_eq]
 
 if __name__ == "__main__":
     name = sys.argv[1] if len(sys.argv) > 1 else "input.txt"
@@ -157,22 +168,45 @@ if __name__ == "__main__":
     new_connections = []
     # There's no direct "X" in keys it turns out
     #print([x for x in loc_to_dir.keys() if "X" in x])
+
     # Get all the rest of the points on there in case it matters
+    # Well, not all the points, turns out there's a bunch that need an equation solver. 
     find_all_points(resolved, parsed, new_connections)
     coords = [val for _, val in resolved.items()]
+    all_y_eq = []
+    all_x_eq = []
+    for i_type, i_loc, i_data in parsed:
+        unresolved_locs = find_unresolved(i_loc, i_type, i_data, resolved)
+        if len(unresolved_locs) > 1:
+            x_eq, y_eq = convert_to_equation((i_type, i_loc, i_data), resolved)
+            all_y_eq += y_eq
+            all_x_eq += x_eq
     # normal cartesian didn't work
     print(new_connections)
-     
-    plt.scatter(*zip(*coords))
-    for connection in new_connections:
-        plt.plot(*zip(*connection), color='k')
-    plt.gca().set_aspect('equal')
-    # Polar (lol) coords?
+    print(all_x_eq, all_y_eq)
+    x_syms = sorted(set().union(*(eq.free_symbols for eq in all_x_eq)), key=str)
+    y_syms = sorted(set().union(*(eq.free_symbols for eq in all_y_eq)), key=str)
+    (x_sol,) = linsolve(all_x_eq, x_syms)
+    (y_sol,) = linsolve(all_y_eq, y_syms)
+    x_vals = dict(zip(x_syms, x_sol))
+    y_vals = dict(zip(y_syms, y_sol))
+    # Turns out there's an X in the values only present in equations, I just got X_x and X_y from these for Part 2
+    #from pprint import pprint
+    #pprint(x_vals, sort_dicts=False)
+    p#print(y_vals, sort_dicts=False)
+    print(x_vals[symbols("X_x")], y_vals[symbols("X_y")])
+
+    # Don't need
+    #plt.scatter(*zip(*coords))
+    #for connection in new_connections:
+     #   plt.plot(*zip(*connection), color='k')
+    #plt.gca().set_aspect('equal')
+    # Polar (lol) coords? nope
     #fig, ax = plt.subplots(subplot_kw={'projection': 'polar'})
     #rhos, phis = zip(*(cart2pol(x, y) for x, y in coords))
     #ax.scatter(phis, rhos)
     #ax.set_thetamin(0)
     #ax.set_thetamax(90)
     #ax.set_rlim(17000, 27000)...............l.l
-    plt.show()
+    #plt.show()
 
